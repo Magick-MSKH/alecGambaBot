@@ -101,7 +101,12 @@ def get_balance(username):
     row = cursor.fetchone()
 
     if row is None:
-        return None
+        cursor.execute('''
+            INSERT INTO users (username, points, bets_placed, bets_won, bets_lost, highest_peak)
+            VALUES (?, 1000, 0, 0, 0, 1000)
+        ''', (username,))
+        conn.commit()
+        balance = 1000
     else:
         balance = row[0]
 
