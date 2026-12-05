@@ -44,7 +44,7 @@ def process_admin_command(sender_id, sender_name, message_text):
     # COMMAND 1: !gamba_open [option1,option2] [Question text...] [Cap amount]
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     if command == "!gamba_open":
-        global ACTIVE_GAMBA_CAP, VALID_OPTIONS, IS_BETTING_OPEN, IS_BETTING_LOCKED, IS_BOT_RUNNING
+        global ACTIVE_GAMBA_CAP, VALID_OPTIONS, IS_BETTING_OPEN, IS_BETTING_LOCKED, IS_BOT_RUNNING, CURRENT_QUESTION
 
         raw_words = [word.strip() for word in message_text.split() if word.strip()]
         if len(raw_words) < 3:
@@ -89,6 +89,21 @@ def process_admin_command(sender_id, sender_name, message_text):
         database.mirror_gamba_session_state("LOCKED", admin_manager.CURRENT_QUESTION, admin_manager.VALID_OPTIONS, admin_manager.ACTIVE_GAMBA_CAP)
 
         return "🔒 TIME IS UP! Betting is now officially LOCKED. No more entries will be accepted! 🔒"
+
+    # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    # COMMAND 2b: !gamba_unlock
+    # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    elif command == "!gamba_unlock":
+        if not IS_BETTING_OPEN:
+            return "⚠️ There is no active betting pool open to unlock."
+        if not IS_BETTING_LOCKED:
+            return "⚠️ Betting is already unlocked!"
+
+        IS_BETTING_LOCKED = False
+
+        database.mirror_gamba_session_state("OPEN", admin_manager.CURRENT_QUESTION, admin_manager.VALID_OPTIONS, admin_manager.ACTIVE_GAMBA_CAP)
+
+        return "🔓 Betting has been UNLOCKED! 🔓"
 
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     # COMMAND 3: !gamba_win [winning_option]
@@ -242,7 +257,7 @@ def get_current_pool_info():
     if not IS_BETTING_OPEN:
         return "🎲 No active betting pool is open right now."
 
-    return (f"🎰 ACTIVE POOL {'🔒LOCKED!' if IS_BETTING_LOCKED else '🟢OPEN!'} ❓:{CURRENT_QUESTION}| 📋 CHOICES: {', '.join(VALID_OPTIONS)}" | {'👉 Bets capped at {ACTIVE_GAMBA_CAP}' if ACTIVE_GAMBA_CAP is not None else ''})
+    return (f"🎰 ACTIVE POOL {'🔒LOCKED!' if IS_BETTING_LOCKED else '🟢OPEN!'} ❓:{CURRENT_QUESTION} | 📋 CHOICES: {', '.join(VALID_OPTIONS)} | {f'👉 Bets capped at {ACTIVE_GAMBA_CAP}' if ACTIVE_GAMBA_CAP is not None else '👉Type !gamba [amount] [choice] to play!'}")
 
 def check_and_execute_boot_recovery():
     global IS_BETTING_OPEN, IS_BETTING_LOCKED, VALID_OPTIONS

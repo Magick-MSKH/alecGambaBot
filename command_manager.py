@@ -202,10 +202,14 @@ def process_user_command(username, message_text, is_member=False):
 
             if FINAL_PAYOUT > 20000:
                 FINAL_PAYOUT = 20000
+#                streak_capped = True
 
             database.add_points(username, FINAL_PAYOUT)
             database.record_daily_claim(username)
             database.increment_user_daily_streak(username)
+
+#            if streak_capped == True:
+#                return f"🧢 {username} was capped at {FINAL_PAYOUT:,} bonus points! 🎁"
 
             if is_member:
                 return f"🎁 {username} claimed their member bonus {FINAL_PAYOUT:,} points."
@@ -460,7 +464,7 @@ def process_user_command(username, message_text, is_member=False):
             balance = database.get_balance(username)
             if xfer_amount < 1:
                 return f"❌ {username} You must transfer at least one point!"
-            elif xfer_amount < balance:
+            elif xfer_amount > balance:
                 return f"❌ {username} You don't have enough points!"
             
             database.add_points(username, -xfer_amount)
