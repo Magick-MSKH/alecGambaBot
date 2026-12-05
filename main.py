@@ -73,7 +73,7 @@ async def run_bot_async():
 
     terminal_controller.SENDER_OBJECT = sender
     asyncio.create_task(terminal_controller.check_terminal_input())
-    await sender.send_message("🤖 MagickBot is online, running version 1.7")
+    await sender.send_message("🤖 MagickBot is online, running version 1.8")
 
     last_passive_tick = time.time()
     global IS_BOT_RUNNING

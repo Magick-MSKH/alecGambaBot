@@ -87,3 +87,10 @@ def DistributePassivePoints():
 
     if still_active:
         print(f"⏰ Passive Payout complete for {len(still_active)} active viewers.")
+
+def DistributeActivePoints(amount):
+    for username in active_viewers:
+        database.add_points(username, amount)
+
+    if active_viewers:
+        print(f"💸 Active Caclulation complete for {len(active_viewers)} active viewers.")

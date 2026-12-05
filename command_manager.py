@@ -5,6 +5,7 @@ import chat_sender
 import rpg_database
 import admin_manager
 from pytchat import CompatibleProcessor
+from chat_sender import YouTubeChatSender
 
 PIT_COOLDOWN_TRACKER = {}
 HELP_COOLDOWN_TRACKER = 0
@@ -72,20 +73,20 @@ def process_user_command(username, message_text, is_member=False):
                 if not gamba_msg:
                     gamba_msg = "Bet rejected."
                 print(f"🎲 GAMBA REGISTERED: {username} -> {gamba_msg}")
-                chat_sender.send_message(f"🎲 GAMBA REGISTERED: {username} -> {gamba_msg}")
+#               sender.send_message(f"🎲 GAMBA REGISTERED: {username} -> {gamba_msg}")
 
                 if success:
-                    if is_currently_capped:
-                        chat_sender.send_message(f"🔒 {username}'s bet exceeded the limit and was capped at {amount:,} points on '{vote}'.")
-                    elif amount_str in ["all", "allin", "all-in"] and success:
+                    if amount_str == "all" and success:
                         if amount < 1000:
-                            chat_sender.send_message(f"💤 {username} is going all-in with a measly {amount:,} points on '{vote}'")
+                            return f"💤 {username} is going all-in with a measly {amount:,} points on '{vote}'"
                         else:
-                            chat_sender.send_message(f"🐦‍🔥 ALL-IN! {username} just risked all {amount:,} points on '{vote}'! 🐦‍🔥")
+                            return f"🐦‍🔥 ALL-IN! {username} just risked all {amount:,} points on '{vote}'! 🐦‍🔥"
                     elif amount_str == "half" and success:
-                        chat_sender.send_message(f"🔥 {username} just wagered HALF of their points ({amount:,}) on '{vote}'! 🔥")
+                        return f"🔥 {username} just wagered HALF of their points ({amount:,}) on '{vote}'! 🔥"
+                    elif is_currently_capped:
+                        return f"🔒 {username}'s bet exceeded the limit and was capped at {amount:,} points on '{vote}'."
                 else:
-                        chat_sender.send_message(f"💎 Bet confirmed: {amount:,} points on '{vote}' {username}.")
+                    return f"💎 Bet confirmed: {amount:,} points on '{vote}' {username}."
                 
             except Exception as e:
                 print(f"❌ [GAMBA LOOP ERROR]: {e}")
@@ -198,6 +199,9 @@ def process_user_command(username, message_text, is_member=False):
             BASE_REWARD = 1000 if is_member else 500
             streak_bonus = current_streak * 500
             FINAL_PAYOUT = (BASE_REWARD + streak_bonus) * prestige_mult
+
+            if FINAL_PAYOUT > 20000:
+                FINAL_PAYOUT = 20000
 
             database.add_points(username, FINAL_PAYOUT)
             database.record_daily_claim(username)
@@ -365,7 +369,7 @@ def process_user_command(username, message_text, is_member=False):
 
             if roll == amount:
                 database.add_points(username, 10000)
-                chat_sender.send_message(f"🎰 {username} 's amount and roll matched! Bonus 10k points!")
+                sender.send_message(f"🎰 {username} 's amount and roll matched! Bonus 10k points!")
             
             match roll:
                 case 1:
@@ -413,13 +417,13 @@ def process_user_command(username, message_text, is_member=False):
             res = database.execute_user_prestige(username)
             
             if res["status"] == "NOT_FOUND":
-                return f"[ERROR] {username} USERNAME NOT FOUND."
+                return f"❌ {username} USERNAME NOT FOUND."
                 
             elif res["status"] == "MAX_CAP":
-                return f"[ERROR] {username} IS AT THE MAXIMUM LEVEL."
+                return f"❌ {username} IS AT THE MAXIMUM LEVEL."
                 
             elif res["status"] == "LOW_POINTS":
-                return f"[ERROR] {username} NOT ENOUGH POINTS"
+                return f"❌ {username} NOT ENOUGH POINTS"
                 
             return f"⬆️ {username} PRESTIGE LEVEL INCREASED TO {res['new_level']}! NEW MULTIPLIER: {res['multiplier']}x"
 
@@ -430,9 +434,43 @@ def process_user_command(username, message_text, is_member=False):
             return f"User {user_query} is Prestige Level {user_prestige} ({user_multiplier}x Multi)"
 
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
-    # COMMAND: !transfer
+    # COMMAND: !discord
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    elif command == "!discord":
+        if len(parts) > 1:
+            return f"❌ {username} inncorect usage!"
+        else:
+            return f"🤖 Join the Barely Alec discord: https://discord.com/invite/s7ezFAPZjV"
 
-    # Temporarily Removed
+    # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    # COMMAND: !transfer [amount] [target_user]
+    # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    elif command == "!transfer":
+        if len(parts) < 3:
+            return f"❌ {username} Usage: !transfer [amount] [target_user]"
+        try:    
+            # Check if target user exists
+            target_user = parts[2]
+            target_balance = database.get_balance(target_user)
+            if target_balance == None:
+                return f"❌ {username} Target User does not exist!"
+            
+            # Validate point transfer
+            xfer_amount = int(parts[1])
+            balance = database.get_balance(username)
+            if xfer_amount < 1:
+                return f"❌ {username} You must transfer at least one point!"
+            elif xfer_amount < balance:
+                return f"❌ {username} You don't have enough points!"
+            
+            database.add_points(username, -xfer_amount)
+            database.add_points(target_user, xfer_amount)
+
+            return f"💸 {username} transferred {xfer_amount:,} points to {target_user}!"
+        
+        except ValueError:
+            return "❌ Error: Amount must be an integer"
+        except Exception as e:
+            return f"❌ Transfer Error: {str(e)}"
 
     return None

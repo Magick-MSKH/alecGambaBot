@@ -44,7 +44,7 @@ def process_admin_command(sender_id, sender_name, message_text):
     # COMMAND 1: !gamba_open [option1,option2] [Question text...] [Cap amount]
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     if command == "!gamba_open":
-        global ACTIVE_GAMBA_CAP, VALID_OPTIONS, IS_BETTING_OPEN, IS_BETTING_LOCKED
+        global ACTIVE_GAMBA_CAP, VALID_OPTIONS, IS_BETTING_OPEN, IS_BETTING_LOCKED, IS_BOT_RUNNING
 
         raw_words = [word.strip() for word in message_text.split() if word.strip()]
         if len(raw_words) < 3:
@@ -159,11 +159,8 @@ def process_admin_command(sender_id, sender_name, message_text):
         amount_str = parts[1]
         try:
             amount = int(amount_str)
-
             database.add_points_to_all_registered(amount)
-
             sheets_sync.sync_to_google_sheets()
-
             return f"🎉 Giving {amount} points to ALL users! 🎁"
 
         except ValueError:
@@ -174,8 +171,21 @@ def process_admin_command(sender_id, sender_name, message_text):
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     # COMMAND 5c: !give_active [amount]
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+    elif command == "!give_active":
+        if len(parts) < 2:
+            return "⚠️ Usage: !give_active [amount]"
 
+            amount_str = parts[1]
+            try:
+                amount = int(amount_str)
+                points_manager.DistributeActivePoints(amount)
+                sheets_sync.sync_to_google_sheets()
+                return f"💸🎉 Giving {amount} points to Active users! 🎁"
 
+            except ValueError:
+                return "❌ Error: Amount must be an integer."
+            except Exception as e:
+                return f"❌ Database error: {str(e)}"
 
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     # COMMAND 6: !reset_user [username]
@@ -201,11 +211,11 @@ def process_admin_command(sender_id, sender_name, message_text):
     # COMMAND 7: !quit
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
 
-    elif command in ["!quit", "!exit", "!shutdown"]:
-        if sender_name in ["ConsoleAdmin", "magickmskh", "barelyalec"]:
+    elif command == "!quit":
+        if sender_name in ["ConsoleAdmin", "magickmskh", "barelyalec", "bunnyisdreaming"]:
             import main
             main.IS_BOT_RUNNING = False
-            return "🛑 SHUTTING DOWN: Closing local tasks and closing Chrome window context..."
+            return "🤖 SHUTTING DOWN: Closing local tasks and closing Chrome window context 🛑"
 
     # -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
     # COMMAND 8: !gamba_goal [points_needed] [Goal Description]
